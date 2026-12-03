@@ -21,7 +21,7 @@ describe('AI Helper', () => {
         
         expect(Swal.fire).toHaveBeenCalled();
         expect(TriviaAI.apiKey).toBe('mock-api-key');
-        expect(localStorage.getItem('gemini_api_key')).toBe('mock-api-key');
+        expect(localStorage.getItem('ai_api_key_gemini')).toBe('mock-api-key');
         expect(result).toBe(true);
     });
 

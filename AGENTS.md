@@ -1,4 +1,8 @@
-# Gemini Project Protocol
+# Project Protocol for AI Coding Agents
+
+This file is the shared instruction set for any AI coding agent working in this
+repository. It is tool-agnostic: the conventions below apply regardless of which
+CLI or assistant is running.
 
 ## [PLAN_PROTOCOL]
 
@@ -92,7 +96,7 @@ When I enter **Plan Mode** (`/plan`), adhere to the following rules:
 - **Shadows**: Use `0 1px 3px 0 rgb(0 0 0 / 0.1)` for subtle depth.
 - **Typography**: System font stack (`Inter`, `ui-sans-serif`, `system-ui`). Standard text at `1rem`, secondary at `0.875rem`.
 
-## Gemini Added Memories
+## Agent-Added Memories
 - GitHub Code Scanning alerts can be retrieved using the GitHub CLI with the command: gh api repos/:owner/:repo/code-scanning/alerts
 - Always use 'npm test -- --run' to execute unit tests in a non-interactive mode that terminates automatically.
 - The plan for OpenTDB integration (Issue #14) is saved in the plans directory as 'opentdb-import.md'. The user wants to defer implementation for now.

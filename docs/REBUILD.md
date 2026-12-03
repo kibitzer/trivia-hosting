@@ -1,10 +1,10 @@
 # Trivia Hosting: Dream Rebuild Instructions
 
-To trigger a complete architectural overhaul (the "Dream Rebuild") of this project, provide the following prompt to the Gemini CLI. This will initiate a **New Application** workflow in a separate directory to maintain your current codebase while building the modernized version.
+To trigger a complete architectural overhaul (the "Dream Rebuild") of this project, provide the following prompt to your AI coding CLI. This will initiate a **New Application** workflow in a separate directory to maintain your current codebase while building the modernized version.
 
 ## The Trigger Prompt
 
-> "I want to start the Dream Rebuild. Please create a new directory named `trivia-v2` at the same level as the current repository. Let's create a plan to build a server-authoritative, monorepo-based version of this app using React, TypeScript, and Vite. Please propose a high-level plan for the new architecture using Turborepo, Zod for shared schemas, and a hybrid Firestore/RTDB data strategy."
+> "I want to start the Dream Rebuild. Please create a new directory named `trivia-time` at the same level as the current repository. Let's create a plan to build a server-authoritative, monorepo-based version of this app using React, TypeScript, and Vite. Please propose a high-level plan for the new architecture using Turborepo, Zod for shared schemas, and a hybrid Firestore/RTDB data strategy."
 
 ## Why the Dream Rebuild?
 
@@ -89,11 +89,11 @@ The Rebuild must verify the following complex features are correctly ported:
 
 ```bash
 # 1. Initialize Turborepo
-npx create-turbo@latest trivia-v2
+npx create-turbo@latest trivia-time
 # Select "npm" as client
 
 # 2. Add dependencies to packages/ui
-cd trivia-v2/packages/ui
+cd trivia-time/packages/ui
 npm install -D tailwindcss postcss autoprefixer
 npx tailwindcss init -p
 

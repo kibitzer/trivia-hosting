@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.10] - 2026-12-03
+
+### Changed
+
+- **Tooling**: Replaced `.gemini/GEMINI.md` with a tool-agnostic `AGENTS.md` at the repository root, so the project protocol applies to any AI coding agent rather than a single vendor's CLI.
+- **AI Helper**: Restructured `shared/ai-helper.js` around a provider registry (`registerProvider`, `setProvider`), keeping Gemini as the default provider. API keys are stored per provider, under `ai_api_key_gemini` (previously `gemini_api_key`).
+- **Documentation**: Made `docs/REBUILD.md` and `TODO.md` vendor-neutral by referring to "your AI coding CLI" and "the AI assistant".
+
+### Removed
+
+- **CI/CD**: Deleted the four Gemini CLI slash commands and the five Gemini CLI GitHub Actions workflows. The `test`, `deploy` and `static` workflows are unaffected.
+
 ## [0.15.9] - 2026-02-28
 
 ### Added
