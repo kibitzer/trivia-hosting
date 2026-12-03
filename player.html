@@ -299,7 +299,7 @@
                             <div x-html="TriviaUI.timer()"></div>
                         </div>
 
-                        <div class="question-text" x-html="currentItem.questionText"></div>
+                        <div class="question-text" x-html="TriviaSanitizer.sanitize(currentItem.questionText)"></div>
 
                         <template x-if="currentItem.questionImage">
                             <div class="question-image-container">
@@ -323,7 +323,7 @@
                             <template x-for="opt in currentItem.options">
                                 <button
                                     class="option-btn"
-                                    x-html="opt"
+                                    x-html="TriviaSanitizer.sanitize(opt)"
                                     :class="{
                                         'selected': currentAnswer === opt,
                                         'correct': isCorrectOption(opt),

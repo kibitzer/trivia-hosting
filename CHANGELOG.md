@@ -7,6 +7,22 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.11] - 2026-12-03
+
+### Added
+
+- **Sanitiser**: New `shared/sanitizer.js` exposing `TriviaSanitizer.sanitize()`, a dependency-free allow-list HTML sanitiser for author-supplied rich text. Allowed tags cover the editor's formatting toolbar plus basic block structure; URLs are restricted to `http`, `https`, `mailto` and `tel`, and `target="_blank"` links receive `rel="noopener noreferrer"`.
+- **Tests**: Added `tests/sanitizer.test.js` (28 tests) covering allowed markup, protocol smuggling, control-character tricks and text preservation, plus `tests/x-html-bindings.test.js` (11 tests) guarding every Alpine `x-html` binding that renders user data.
+
+### Security
+
+- **Stored XSS**: All eleven `x-html` bindings that render author-supplied content (question text, options, notes, fact-checking sources, and the editor and browser previews) now pass their values through `TriviaSanitizer.sanitize()`. Previously an imported quiz could inject script into the host's browser and every player's device.
+
+### Changed
+
+- **Assets**: `shared/head-helper.js` injects the sanitiser before Alpine boots, and the service worker precaches it under the `trivia-v1.2` cache.
+- **Linting**: Registered `TriviaSanitizer` as a global in `eslint.config.mjs`.
+
 ## [0.15.10] - 2026-12-03
 
 ### Changed

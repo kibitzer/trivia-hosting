@@ -25,6 +25,7 @@ export default [
                 QuizParser: 'readonly',
                 TriviaUI: 'readonly',
                 TriviaDataService: 'readonly',
+                TriviaSanitizer: 'readonly',
             },
         },
         rules: {

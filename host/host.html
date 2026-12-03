@@ -193,7 +193,7 @@
                                         <div x-html="TriviaUI.timer()"></div>
                                     </div>
 
-                                    <div class="question-text" x-html="currentItem.text"></div>
+                                    <div class="question-text" x-html="TriviaSanitizer.sanitize(currentItem.text)"></div>
 
                                     <template x-if="currentItem.image">
                                         <img :src="currentItem.image" class="question-image" onerror="this.style.display = 'none'" />
@@ -216,7 +216,7 @@
                                         <div class="options-grid" x-show="timerStatus !== 'countdown'">
                                             <template x-for="(opt, idx) in (currentOptions || currentItem.options)" :key="idx">
                                                 <div class="option-card" :class="{'correct': answerRevealed && TriviaDataService.checkAnswer(opt, currentItem.answer)}">
-                                                    <span class="option-label" x-html="opt"></span>
+                                                    <span class="option-label" x-html="TriviaSanitizer.sanitize(opt)"></span>
                                                 </div>
                                             </template>
                                         </div>
@@ -231,13 +231,13 @@
                                     <!-- Fact Checking Info -->
                                     <div x-show="currentItem.factCheckingSource && answerRevealed" class="mt-4 p-4" style="background: var(--color-primary-light); border-left: 4px solid var(--color-primary); border-radius: var(--radius-md);">
                                         <div class="text-xs font-extrabold text-primary mb-1">FACT CHECKING</div>
-                                        <div class="text-sm font-bold" x-html="currentItem.factCheckingSource"></div>
+                                        <div class="text-sm font-bold" x-html="TriviaSanitizer.sanitize(currentItem.factCheckingSource)"></div>
                                     </div>
                                     
                                     <!-- Host Notes -->
                                     <div x-show="currentItem.notes && answerRevealed" class="mt-4 p-4" style="background: var(--color-warning-bg); border-left: 4px solid var(--color-warning); border-radius: var(--radius-md);">
                                         <div class="text-xs font-extrabold text-warning mb-1">HOST NOTES</div>
-                                        <div class="text-sm font-bold" x-html="currentItem.notes"></div>
+                                        <div class="text-sm font-bold" x-html="TriviaSanitizer.sanitize(currentItem.notes)"></div>
                                     </div>
                                 </div>
                             </template>

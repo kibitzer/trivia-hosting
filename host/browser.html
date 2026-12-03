@@ -174,14 +174,14 @@
                                             </div>
                                             <button @click="deleteQuestion(q.id)" class="text-muted hover:text-danger" style="background: none; border: none; cursor: pointer;">🗑️</button>
                                         </div>
-                                        <div class="text-lg font-bold mb-4" x-html="q.question"></div>
+                                        <div class="text-lg font-bold mb-4" x-html="TriviaSanitizer.sanitize(q.question)"></div>
                                         
                                         <template x-if="q.type === 'multiple'">
                                             <div class="grid mb-4" style="grid-template-columns: 1fr 1fr; background: var(--color-bg); padding: 1rem; border-radius: var(--radius-md); gap: 0.5rem;">
                                                 <template x-for="opt in (q.options || [])" :key="opt">
                                                     <div class="text-sm font-bold" :class="opt === q.correctAnswer ? 'text-success' : 'text-muted'">
                                                         <span x-text="opt === q.correctAnswer ? '✓ ' : '• '"></span>
-                                                        <span x-html="opt"></span>
+                                                        <span x-html="TriviaSanitizer.sanitize(opt)"></span>
                                                     </div>
                                                 </template>
                                             </div>
@@ -190,7 +190,7 @@
                                         <template x-if="q.type !== 'multiple'">
                                             <div class="text-sm font-bold mb-4">
                                                 <span class="text-muted">Answer: </span>
-                                                <span class="text-success" x-html="Array.isArray(q.correctAnswer) ? q.correctAnswer.join(', ') : q.correctAnswer"></span>
+                                                <span class="text-success" x-html="TriviaSanitizer.sanitize(Array.isArray(q.correctAnswer) ? q.correctAnswer.join(', ') : q.correctAnswer)"></span>
                                             </div>
                                         </template>
 

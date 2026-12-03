@@ -1,5 +1,5 @@
 // sw.js - Basic Service Worker for PWA
-const CACHE_NAME = 'trivia-v1.1';
+const CACHE_NAME = 'trivia-v1.2';
 const ASSETS = [
     './',
     './player.html',
@@ -11,6 +11,7 @@ const ASSETS = [
     './shared/head-helper.js',
     './shared/version.js',
     './shared/ui-components.js',
+    './shared/sanitizer.js',
     './shared/data-service.js',
     './shared/firebase-helper.js',
     './shared/quiz-parser.js',
