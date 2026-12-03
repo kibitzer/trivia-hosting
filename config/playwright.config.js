@@ -2,6 +2,9 @@ import { defineConfig } from '@playwright/test';
 
 export default defineConfig({
     testDir: '../tests',
+    /* Only Playwright specs. The directory also holds Vitest unit tests
+     * (*.test.js), which must not be collected by Playwright. */
+    testMatch: '**/*.spec.js',
     /* Maximum time one test can run for. */
     timeout: 60 * 1000,
     expect: {

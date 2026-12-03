@@ -25,7 +25,7 @@ test.describe('Rich Text Editor Regression', () => {
         await page.fill('input[x-model="email"]', TEST_EMAIL);
         await page.fill('input[x-model="password"]', TEST_PASSWORD);
         await page.click('button[type="submit"]');
-        await expect(page.locator('h1:has-text("Dashboard")')).toBeVisible({ timeout: 10000 });
+        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
 
         // 2. Create a specific test quiz via evaluate
         const testQuizId = await page.evaluate(async () => {
@@ -95,7 +95,7 @@ test.describe('Rich Text Editor Regression', () => {
         // 5. Verify switching questions updates RTE
         // Navigate to dashboard and create a 2-question quiz
         await page.goto(`http://localhost:${PORT}/host/dashboard.html`);
-        await expect(page.locator('h1:has-text("Dashboard")')).toBeVisible();
+        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible();
 
         const multiQuizId = await page.evaluate(async () => {
             const db = firebase.database();
@@ -136,6 +136,12 @@ test.describe('Rich Text Editor Regression', () => {
         await expect(q1Rte).toContainText('Question 2 Content');
 
         // 6. Cleanup
+        // The editor watches the quiz ref and redirects to the dashboard when the
+        // quiz disappears. Navigating away first avoids that redirect destroying
+        // the execution context part-way through the cleanup evaluate.
+        await page.goto(`http://localhost:${PORT}/host/dashboard.html`);
+        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
+
         const cleanup = async (id) => {
             await page.evaluate(async (quizId) => {
                 const db = firebase.database();

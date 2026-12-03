@@ -23,6 +23,8 @@ test.describe('Dashboard Import E2E', () => {
         await page.click('button[type="submit"]');
 
         await page.waitForURL(DASHBOARD_URL);
+        // Confirm the auth session is active, not just that navigation happened.
+        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
 
         // Click "Import Quiz" button in sidebar
         await page.click('button:has-text("Import Quiz")');

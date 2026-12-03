@@ -45,11 +45,11 @@ test.describe('Question Browser E2E', () => {
         await page.click('button[type="submit"]');
 
         // Wait for Dashboard
-        await expect(page.locator('h1:has-text("Dashboard")')).toBeVisible({ timeout: 10000 });
+        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
 
         // Navigate to Browser
         await page.goto(BROWSER_URL);
-        await expect(page.locator('h1:has-text("Question Browser")')).toBeVisible();
+        await expect(page.locator('h2:has-text("Question Bank")')).toBeVisible();
 
         // Check if we have questions (might be empty in a fresh test env, but usually has seeded data)
         // For E2E reliability, let's assume there are at least some questions or we can't test pagination.
@@ -65,6 +65,7 @@ test.describe('Question Browser E2E', () => {
                 updates[id] = {
                     question: `E2E Test Question ${i}`,
                     type: 'multiple',
+                    correctAnswer: 'A',
                     difficulty: 'Easy',
                     tags: ['e2e-test'],
                     updatedAt: Date.now() + i
@@ -78,7 +79,7 @@ test.describe('Question Browser E2E', () => {
         await expect(page.locator('text=E2E Test Question 30')).toBeVisible();
 
         // Test Pagination UI Presence
-        const paginationControls = page.locator('div:has-text("Previous") >> visible=true');
+        const paginationControls = page.locator('button:has-text("Prev")');
         await expect(paginationControls).toBeVisible();
 
         // Change page size to 10

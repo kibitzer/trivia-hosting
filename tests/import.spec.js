@@ -4,7 +4,6 @@ import dotenv from 'dotenv';
 dotenv.config();
 
 const PORT = process.env.TEST_PORT || 8080;
-const EDITOR_URL = `http://localhost:${PORT}/host/editor.html`;
 const LOGIN_URL = `http://localhost:${PORT}/host/login.html`;
 
 test.describe('Bulk Import E2E', () => {
@@ -44,28 +43,14 @@ test.describe('Bulk Import E2E', () => {
         await page.fill('input[x-model="password"]', TEST_PASSWORD);
         await page.click('button[type="submit"]');
 
-        // Seed a temporary quiz to access the editor
-        const testQuizId = await page.evaluate(async () => {
-            const db = firebase.database();
-            const quizRef = db.ref('quizzes').push();
-            await quizRef.set({
-                title: 'Import Test Quiz',
-                questions: [{ type: 'round-title', title: 'Start' }],
-                updatedAt: Date.now()
-            });
-            return quizRef.key;
-        });
+        // Wait for the dashboard, which confirms the auth session is active.
+        // Without this the import below runs unauthenticated and is rejected
+        // by the database rules with PERMISSION_DENIED.
+        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
 
-        await page.goto(`${EDITOR_URL}?quizId=${testQuizId}`);
-        await expect(page.locator('input[x-model="currentQuiz.title"]')).toHaveValue('Import Test Quiz');
-
-        // Open Question Bank
-        await page.click('button:has-text("Question Bank")');
-        await expect(page.locator('h2:has-text("Question Bank")')).toBeVisible();
-
-        // Open Import Modal
+        // The "Import Questions" flow lives on the dashboard, not the editor.
         await page.click('button:has-text("Import Questions")');
-        await expect(page.locator('h2:has-text("Import Questions")')).toBeVisible();
+        await expect(page.locator('h2:has-text("Import Questions to Bank")')).toBeVisible();
 
         // Paste JSON
         const importData = JSON.stringify([
@@ -79,27 +64,38 @@ test.describe('Bulk Import E2E', () => {
         ]);
         await page.fill('textarea[x-model="importInput"]', importData);
 
-        // Verify Preview
-        await expect(page.locator('text=Bulk Import Q1')).toBeVisible();
-        await expect(page.locator('text=1 questions detected')).toBeVisible();
+        // The preview is debounced, so wait for the parsed question to render.
+        await expect(page.locator('text=Bulk Import Q1')).toBeVisible({ timeout: 10000 });
 
         // Perform Import
-        // Intercept SweetAlert if any, though the performImport uses TriviaUI.notifySuccess
-        await page.click('button:has-text("Import to Bank")');
+        await page.click('button:has-text("Import Now")');
 
-        // Wait for modal to close or success message
-        await expect(page.locator('h2:has-text("Import Questions")')).toBeHidden();
-        
-        // Verify it appears in the bank search
-        await page.fill('input[x-model="bankSearchQuery"]', 'Bulk Import Q1');
-        await expect(page.locator('text=Bulk Import Q1')).toBeVisible();
+        // Wait for the modal to close
+        await expect(page.locator('h2:has-text("Import Questions to Bank")')).toBeHidden({ timeout: 15000 });
 
-        // Cleanup
-        await page.evaluate(async (quizId) => {
+        // Verify it was written to the global question bank.
+        const imported = await page.evaluate(async () => {
             const db = firebase.database();
-            await db.ref(`quizzes/${quizId}`).remove();
-            // We'd need the ID of the imported question to clean it up perfectly, 
-            // but for now, we'll just leave it or search and destroy in a real teardown.
-        }, testQuizId);
+            const snap = await db.ref('questions').once('value');
+            const data = snap.val() || {};
+            return Object.values(data).some(
+                q => q && typeof q.question === 'string' && q.question.includes('Bulk Import Q1')
+            );
+        });
+        expect(imported).toBe(true);
+
+        // Cleanup the imported question from the bank.
+        await page.evaluate(async () => {
+            const db = firebase.database();
+            const snap = await db.ref('questions').once('value');
+            const data = snap.val() || {};
+            const removals = [];
+            for (const [id, q] of Object.entries(data)) {
+                if (q && typeof q.question === 'string' && q.question.includes('Bulk Import Q1')) {
+                    removals.push(db.ref(`questions/${id}`).remove());
+                }
+            }
+            await Promise.all(removals);
+        });
     });
 });

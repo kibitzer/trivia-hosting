@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.12] - 2026-12-03
+
+### Changed
+
+- **Test Configuration**: `npm run test:e2e` no longer names a single file, so every Playwright spec is collected. `config/playwright.config.js` sets an explicit `testMatch` of `**/*.spec.js` to keep the Vitest `*.test.js` files in the shared `tests/` directory out of the E2E run.
+
+### Fixed
+
+- **E2E Suite**: Repaired the four specs that failed once all six ran. Heading, pagination and button selectors now match the current UI; seeded questions include the `correctAnswer` that the database rules validate; tests wait for the authenticated dashboard before writing to Firebase; and the import test follows the dashboard's real import flow, verifying and cleaning up the question bank entry.
+
 ## [0.15.11] - 2026-12-03
 
 ### Added
