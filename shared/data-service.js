@@ -48,6 +48,17 @@ window.TriviaDataService = {
         return this.playerRef(id).child('score').set(score);
     },
 
+    /**
+     * Atomically adds points to a player's score.
+     *
+     * Uses a transaction rather than read-modify-write so that two reveals
+     * landing at the same time cannot overwrite each other's points.
+     */
+    async incrementPlayerScore(id, points) {
+        const ref = this.playerRef(id).child('score');
+        return ref.transaction((current) => (typeof current === 'number' ? current : 0) + points);
+    },
+
     // --- Utilities ---
 
     /**

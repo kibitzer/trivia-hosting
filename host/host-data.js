@@ -29,6 +29,11 @@ window.createHostData = function (firebase, db, auth, analytics) {
         currentOptions: null,
         showScoreboard: false,
         gameState: {},
+        // Wall-clock ms at which the current question's answering window
+        // opened. Written once when the main timer starts and carried
+        // unchanged for the life of the question, so that unrelated game
+        // state syncs cannot move the speed-scoring baseline.
+        questionStartedAt: null,
         players: {},
         currentAnswers: {},
         timerInterval: null,
@@ -98,7 +103,17 @@ window.createHostData = function (firebase, db, auth, analytics) {
                             if (!snap.exists()) {
                                 TriviaDataService.setGameState({ status: 'waiting' });
                             }
-                            this.gameState = snap.val() || {};
+                            const state = snap.val() || {};
+                            this.gameState = state;
+                            // Recover the scoring baseline after a page reload
+                            // so the speed bonus for the in-flight question is
+                            // still measured from the moment it started.
+                            if (
+                                this.questionStartedAt == null &&
+                                typeof state.questionStartedAt === 'number'
+                            ) {
+                                this.questionStartedAt = state.questionStartedAt;
+                            }
                         });
 
                         // Load the specific quiz if ID is provided
@@ -226,6 +241,8 @@ window.createHostData = function (firebase, db, auth, analytics) {
             this.stopAllTimers();
             this.timerValue = this.currentItem.timer || this.defaultTimer;
             this.currentOptions = null; // Reset
+            // New question: the baseline is set again when its timer starts.
+            this.questionStartedAt = null;
             
             if (this.currentItem.type === 'question') {
                 // Handle Randomisation
@@ -264,6 +281,11 @@ window.createHostData = function (firebase, db, auth, analytics) {
             this.stopAllTimers();
             this.timerStatus = 'running';
             this.timerValue = this.currentItem.timer || this.defaultTimer;
+            // Open the answering window. This is the authoritative speed
+            // scoring baseline for this question and is only set here, so it
+            // survives timer stops, scoreboard toggles and later syncs.
+            this.questionStartedAt = Date.now();
+            this.syncGameState();
 
             this.timerInterval = setInterval(() => {
                 this.timerValue--;
@@ -315,12 +337,20 @@ window.createHostData = function (firebase, db, auth, analytics) {
             }
         },
         revealAnswer() {
+            // Guard against double-reveal. Without this, revealing twice would
+            // award the points twice.
+            if (this.answerRevealed) return;
             this.stopAllTimers();
             this.answerRevealed = true;
             this.timerStatus = 'revealed';
 
             const answers = this.currentAnswers[this.currentItem.questionNumber] || {};
-            const questionStartTime = this.gameState.timestamp;
+            // The scoring baseline must be the moment the question's timer
+            // started, not the last time gameState happened to be synced.
+            // `gameState.timestamp` is rewritten by every syncGameState(), so
+            // stopping the timer or toggling the scoreboard would move the
+            // baseline and mis-award the speed bonus.
+            const questionStartTime = this.questionStartedAt;
             const totalTimeLimit = (this.currentItem.timer || this.defaultTimer) * 1000;
 
             let correctCount = 0;
@@ -339,9 +369,13 @@ window.createHostData = function (firebase, db, auth, analytics) {
                         typeof data.timestamp === 'number'
                     ) {
                         const timeTaken = data.timestamp - questionStartTime;
-                        const timeLeftRatio = Math.max(
-                            0,
-                            (totalTimeLimit - timeTaken) / totalTimeLimit
+                        // Clamp to [0, 1]. Clamping only the lower bound lets a
+                        // stale/moved baseline produce a negative timeTaken and
+                        // a ratio above 1, which would award more than the
+                        // intended 1000 point maximum.
+                        const timeLeftRatio = Math.min(
+                            1,
+                            Math.max(0, (totalTimeLimit - timeTaken) / totalTimeLimit)
                         );
                         const speedBonus = Math.floor(timeLeftRatio * 500);
                         totalPoints = 500 + speedBonus;
@@ -350,8 +384,10 @@ window.createHostData = function (firebase, db, auth, analytics) {
                         responseCount++;
                     }
 
-                    const currentScore = this.players[pid]?.score || 0;
-                    TriviaDataService.updatePlayerScore(pid, currentScore + totalPoints).catch((err) =>
+                    // Increment atomically. Reading the locally cached score and
+                    // writing an absolute value loses points when two reveals
+                    // overlap.
+                    TriviaDataService.incrementPlayerScore(pid, totalPoints).catch((err) =>
                         console.error('[Host] Score update failed:', err)
                     );
                 } else {
@@ -398,6 +434,12 @@ window.createHostData = function (firebase, db, auth, analytics) {
                     continuousScoreboard: !!this.continuousScoreboard,
                     showScoreboard: !!this.showScoreboard,
                     timestamp: firebase.database.ServerValue.TIMESTAMP,
+                    // Persisted so the baseline survives a host page reload
+                    // mid-question. Only written when it changes, so the
+                    // value for the current question is never disturbed.
+                    ...(this.questionStartedAt
+                        ? { questionStartedAt: this.questionStartedAt }
+                        : {}),
                 };
 
                 if (this.currentItem.type === 'round-title')

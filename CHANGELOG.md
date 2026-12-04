@@ -7,6 +7,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.14] - 2026-12-05
+
+### Fixed
+
+- **Speed Scoring Baseline**: The speed bonus is now measured from `questionStartedAt`, a timestamp captured once when the answering window opens, instead of `gameState.timestamp`. Because every `syncGameState()` rewrote that field, stopping the timer or toggling the scoreboard moved the baseline and mis-awarded the bonus. The baseline is persisted with the game state and recovered on reload, so it also survives a host page refresh mid-question.
+- **Speed Bonus Cap**: The time-left ratio is now clamped to `[0, 1]` rather than only at the lower bound. A stale baseline produced a negative `timeTaken` and a ratio above 1, which could award more than the intended 1000-point maximum.
+- **Double Reveal**: `revealAnswer()` returns early if the answer is already revealed, so a repeated reveal can no longer score the same question twice.
+
+### Changed
+
+- **Score Updates**: `revealAnswer()` now awards points through the new `TriviaDataService.incrementPlayerScore()`, which uses a Firebase `transaction()` to add points atomically. The previous read-modify-write of the cached player score lost points when two reveals overlapped, and a missing or non-numeric score is now treated as 0.
+- **Tests**: Reworked the `Scoring Logic` suite in `tests/host.test.js` for the new baseline and added a `Scoring Baseline Lifecycle` suite covering timer start, timer stop, scoreboard toggles, question changes and state persistence, plus a new `tests/data-service.test.js` for atomic increments.
+
 ## [0.15.13] - 2026-12-05
 
 ### Added
