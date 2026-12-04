@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.16] - 2026-12-05
+
+### Changed
+
+- **Release**: Patch release bumping the version to 0.15.16. It consolidates the three preceding releases into a single tagged version: the non-anonymous read rule on the question bank (0.15.13), the `questionStartedAt` speed-scoring baseline with atomic score increments (0.15.14), and the quiz `defaultTimer` being honoured instead of a hardcoded 20 (0.15.15). `package.json`, `package-lock.json` and `shared/version.js` are updated; no source changes.
+
 ## [0.15.15] - 2026-12-05
 
 ### Fixed
