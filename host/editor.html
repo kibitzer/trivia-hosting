@@ -407,7 +407,8 @@
                                 <template x-if="currentQuiz.questions[selectedQuestionIndex].type !== 'round-title'">
                                     <div class="flex-col gap-2">
                                         <label class="text-xs font-extrabold text-muted">TIMER (SECONDS)</label>
-                                        <input type="number" x-model.number="currentQuiz.questions[selectedQuestionIndex].timer" min="5" step="5">
+                                        <input type="number" x-model.number="currentQuiz.questions[selectedQuestionIndex].timer" min="5" step="5" placeholder="Quiz default">
+                                        <span class="text-xs text-muted">Leave blank to use the quiz default (<span x-text="currentQuiz.settings.defaultTimer || 20"></span>s).</span>
                                     </div>
                                 </template>
                                 <template x-if="currentQuiz.questions[selectedQuestionIndex].type !== 'round-title'">

@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.15] - 2026-12-05
+
+### Fixed
+
+- **Per-Quiz Timer Default**: The quiz-level `defaultTimer` set in the editor's Quiz Settings modal now takes effect. `shared/quiz-parser.js` hardcoded `timer: 20` at all six parse sites, so every question carried an explicit timer and the host's `currentItem.timer || defaultTimer` fallback never fired. The parser now resolves a timer through `_resolveTimer()`, which returns `null` for unset or invalid values and the seconds otherwise, leaving an unset slide to inherit the quiz default.
+
+### Changed
+
+- **Editor**: New and sample questions no longer pin a `timer: 30`, so they inherit the quiz's `defaultTimer`. `saveQuiz` omits the `timer` key entirely when it is null or undefined instead of persisting an explicit null. The per-question TIMER input now shows a "Quiz default" placeholder and a hint naming the current default.
+- **Tests**: Added a `Timer Resolution` suite to `tests/quiz-parser.test.js`, a `Timer Inheritance` suite to `tests/editor.test.js`, and host fallback coverage in `tests/host.test.js`; updated `tests/import.test.js` where it asserted the old hardcoded 20.
+
 ## [0.15.14] - 2026-12-05
 
 ### Fixed

@@ -453,6 +453,51 @@ describe('Editor Logic', () => {
         });
     });
 
+    describe('Timer Inheritance', () => {
+        it('should not set an explicit timer on a newly added question', () => {
+            // A new question inherits the quiz's defaultTimer rather than
+            // pinning its own value.
+            editor.editQuiz('q1');
+            editor.addQuestion('multiple');
+
+            const added = editor.currentQuiz.questions[editor.currentQuiz.questions.length - 1];
+            expect(added.timer).toBeUndefined();
+        });
+
+        it('should not set an explicit timer on the sample question', () => {
+            editor.createNewQuiz();
+            const sample = editor.currentQuiz.questions[0];
+            expect(sample.timer).toBeUndefined();
+        });
+
+        it('should preserve an explicit per-question timer', async () => {
+            editor.editQuiz('q1');
+            editor.currentQuiz.questions[1].timer = 45;
+
+            await editor.saveQuiz();
+
+            const poolWrite = mockRef.set.mock.calls
+                .map(call => call[0])
+                .find(q => q && q.question === 'Q1');
+            expect(poolWrite).toBeDefined();
+            expect(poolWrite.timer).toBe(45);
+        });
+
+        it('should omit the timer key when it is unset on save', async () => {
+            editor.editQuiz('q1');
+            // Question 1 has no timer, so it inherits the quiz default.
+            expect(editor.currentQuiz.questions[1].timer).toBeUndefined();
+
+            await editor.saveQuiz();
+
+            const poolWrite = mockRef.set.mock.calls
+                .map(call => call[0])
+                .find(q => q && q.question === 'Q1');
+            expect(poolWrite).toBeDefined();
+            expect(poolWrite).not.toHaveProperty('timer');
+        });
+    });
+
     describe('Bank Pagination', () => {
         beforeEach(() => {
             // Mock global questions

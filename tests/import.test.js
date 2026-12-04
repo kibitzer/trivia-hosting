@@ -55,8 +55,29 @@ describe('Question Import Logic', () => {
             const results = QuizParser.parseQuestions(input);
             expect(results[0].question).toBe('Old Key');
             expect(results[0].correctAnswer).toBe('Old Answer');
-            expect(results[0].timer).toBe(20);
+            // No timer in the source means no timer in the output. The quiz's
+            // defaultTimer is applied by the host at runtime, so baking a
+            // default in here would make that setting unreachable.
+            expect(results[0].timer).toBeNull();
             expect(results[0].difficulty).toBe('Medium');
+        });
+
+        it('should preserve an explicit timer during parsing', () => {
+            const input = JSON.stringify([
+                { text: 'Timed', answer: 'Answer', timer: 45 }
+            ]);
+            const results = QuizParser.parseQuestions(input);
+            expect(results[0].timer).toBe(45);
+        });
+
+        it('should treat a non-numeric timer as unset', () => {
+            const input = JSON.stringify([
+                { text: 'Bad timer', answer: 'Answer', timer: 'abc' },
+                { text: 'Zero timer', answer: 'Answer', timer: 0 }
+            ]);
+            const results = QuizParser.parseQuestions(input);
+            expect(results[0].timer).toBeNull();
+            expect(results[1].timer).toBeNull();
         });
 
         it('should return empty array for invalid input', () => {

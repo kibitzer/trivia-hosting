@@ -411,6 +411,56 @@ describe('Host Logic', () => {
             expect(host.timerValue).toBe(15);
         });
 
+        it('should use the quiz defaultTimer when the question has no timer', () => {
+            host.quizData = [
+                { type: 'round-title' },
+                { type: 'question' } // no explicit timer
+            ];
+            host.currentIndex = 0;
+            host.enableCountdown = false;
+            host.defaultTimer = 45;
+
+            host.nextItem(); // Move to Q1
+
+            expect(host.timerStatus).toBe('running');
+            expect(host.timerValue).toBe(45);
+        });
+
+        it('should prefer an explicit question timer over the quiz defaultTimer', () => {
+            host.quizData = [
+                { type: 'round-title' },
+                { type: 'question', timer: 15 }
+            ];
+            host.currentIndex = 0;
+            host.enableCountdown = false;
+            host.defaultTimer = 45;
+
+            host.nextItem(); // Move to Q1
+
+            expect(host.timerValue).toBe(15);
+        });
+
+        it('should apply the quiz defaultTimer to a parsed quiz', () => {
+            // End to end: a quiz whose questions carry no timer must fall back
+            // to the quiz-level defaultTimer once parsed and loaded.
+            const parsed = QuizParser.toFlatSlides({
+                title: 'Default Timer Quiz',
+                settings: { defaultTimer: 45 },
+                questions: [
+                    { question: 'Q1', type: 'short', correctAnswer: 'A' },
+                ],
+            });
+
+            host.quizData = parsed;
+            host.currentIndex = 0; // the injected round title
+            host.enableCountdown = false;
+            host.defaultTimer = 45;
+
+            host.nextItem(); // move to the question
+
+            expect(host.timerValue).toBe(45);
+        });
+
         it('should randomize MC options when randomizeOptions is enabled', () => {
             host.quizData = [
                 { type: 'round-title' },

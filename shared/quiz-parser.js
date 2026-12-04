@@ -4,6 +4,23 @@
  */
 window.QuizParser = {
     /**
+     * Resolves the timer for a slide.
+     *
+     * A slide only carries a `timer` when one was explicitly set for it. When
+     * it is absent the host falls back to the quiz-level `defaultTimer`, so the
+     * parser must not invent a value here - doing so would make the quiz-level
+     * default unreachable.
+     *
+     * @param {*} value the raw timer value from the source data
+     * @returns {number|null} the timer in seconds, or null when unset
+     */
+    _resolveTimer(value) {
+        if (value === undefined || value === null || value === '') return null;
+        const seconds = parseInt(value, 10);
+        return Number.isFinite(seconds) && seconds > 0 ? seconds : null;
+    },
+
+    /**
      * Converts any quiz input into the Standard Structured Format (for Editor).
      * @returns {Object} { title, questions: [ ...mixed types... ] }
      */
@@ -34,7 +51,7 @@ window.QuizParser = {
                 type: 'round-title',
                 roundNumber: 1,
                 title: structured.title,
-                timer: 20,
+                timer: this._resolveTimer(structured.timer),
             });
         }
 
@@ -48,7 +65,7 @@ window.QuizParser = {
                     type: 'round-title',
                     title: item.title,
                     roundNumber: item.roundNumber || rCounter++,
-                    timer: item.timer || 20,
+                    timer: this._resolveTimer(item.timer),
                     image: item.image || null,
                 });
             } else {
@@ -62,7 +79,7 @@ window.QuizParser = {
                     questionType: isMC ? 'MC' : 'SHORT',
                     questionNumber: item.questionNumber || qCounter++,
                     text: item.question || item.text,
-                    timer: item.timer || 20,
+                    timer: this._resolveTimer(item.timer),
                     image: item.image || null,
                     rebusImages: item.rebusImages || null,
                     notes: item.notes || null,
@@ -199,7 +216,7 @@ window.QuizParser = {
                 question: item.question || item.text || 'New Question?',
                 options: Array.isArray(item.options) ? item.options : [],
                 correctAnswer: item.correctAnswer || item.answer || '',
-                timer: parseInt(item.timer) || 20,
+                timer: this._resolveTimer(item.timer),
                 difficulty: item.difficulty || 'Medium',
                 tags: Array.isArray(item.tags) ? item.tags : (item.category ? [item.category] : []),
                 notes: item.notes || '',
@@ -247,7 +264,7 @@ window.QuizParser = {
                     type: 'round-title',
                     title: item.title,
                     roundNumber: item.roundNumber || rCounter++,
-                    timer: item.timer || 20,
+                    timer: this._resolveTimer(item.timer),
                     image: item.image || null,
                 });
             } else {
@@ -288,7 +305,7 @@ window.QuizParser = {
                             : 'SHORT',
                     questionNumber: item.questionNumber || qCounter++,
                     text: item.question || item.text,
-                    timer: item.timer || 20,
+                    timer: this._resolveTimer(item.timer),
                     image: item.image || null,
                     rebusImages: item.rebusImages || null,
                     notes: item.notes || null,

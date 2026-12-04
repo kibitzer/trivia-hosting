@@ -401,7 +401,8 @@ window.createEditorData = function (firebase, db, auth, storage) {
                         type: 'multiple',
                         options: ['Option 1', 'Option 2', 'Option 3', 'Option 4'],
                         correctAnswer: 'Option 1',
-                        timer: 30,
+                        // No explicit timer: the question inherits the quiz's
+                        // defaultTimer at runtime.
                         difficulty: 'Medium',
                         tags: [],
                         rebusImages: [],
@@ -694,7 +695,8 @@ window.createEditorData = function (firebase, db, auth, storage) {
                          (type === 'true-false' ? ['True', 'False'] : []),
                 correctAnswer: type === 'multiple' ? 'Option 1' : 
                                (type === 'true-false' ? 'True' : ''),
-                timer: 30,
+                // No explicit timer: the question inherits the quiz's
+                // defaultTimer at runtime.
                 difficulty: 'Medium',
                 notes: '',
                 tags: [],
@@ -1043,6 +1045,11 @@ window.createEditorData = function (firebase, db, auth, storage) {
                         delete globalQ.questionNumber;
                         // But we want to keep timer/difficulty/tags in the global object?
                         // Yes, they are properties of the question itself.
+                        // An unset timer means "inherit the quiz defaultTimer", so
+                        // omit the key rather than persisting an explicit null.
+                        if (globalQ.timer === null || globalQ.timer === undefined) {
+                            delete globalQ.timer;
+                        }
 
                         questionsPoolUpdates[qId] = globalQ;
                         quizToSave.questions[index] = qId; // Store ONLY the ID in the quiz

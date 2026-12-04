@@ -229,6 +229,90 @@ describe('QuizParser Shared Logic', () => {
         });
     });
 
+    describe('Timer Resolution', () => {
+        it('should leave the timer unset when the question has none', () => {
+            const input = {
+                title: 'Timer Quiz',
+                questions: [
+                    { question: 'Q1', type: 'short', correctAnswer: 'A' },
+                ],
+            };
+            const result = QuizParser.toFlatSlides(input);
+            // Null, not a baked-in 20: the host falls back to the quiz's
+            // defaultTimer at runtime, which a hardcoded value would defeat.
+            expect(result[1].timer).toBeNull();
+        });
+
+        it('should leave the injected round-title timer unset', () => {
+            const input = {
+                title: 'Timer Quiz',
+                questions: [{ question: 'Q1', type: 'short', correctAnswer: 'A' }],
+            };
+            const result = QuizParser.toFlatSlides(input);
+            expect(result[0].type).toBe('round-title');
+            expect(result[0].timer).toBeNull();
+        });
+
+        it('should preserve an explicit per-question timer', () => {
+            const input = {
+                title: 'Timer Quiz',
+                questions: [
+                    { question: 'Q1', type: 'short', correctAnswer: 'A', timer: 45 },
+                ],
+            };
+            const result = QuizParser.toFlatSlides(input);
+            expect(result[1].timer).toBe(45);
+        });
+
+        it('should preserve an explicit round-title timer', () => {
+            const input = {
+                title: 'Timer Quiz',
+                questions: [
+                    { type: 'round-title', title: 'Round 1', timer: 15 },
+                    { question: 'Q1', type: 'short', correctAnswer: 'A' },
+                ],
+            };
+            const result = QuizParser.toFlatSlides(input);
+            expect(result[0].timer).toBe(15);
+        });
+
+        it('should coerce a numeric string timer', () => {
+            const input = {
+                title: 'Timer Quiz',
+                questions: [
+                    { question: 'Q1', type: 'short', correctAnswer: 'A', timer: '30' },
+                ],
+            };
+            const result = QuizParser.toFlatSlides(input);
+            expect(result[1].timer).toBe(30);
+        });
+
+        it('should treat zero and non-numeric timers as unset', () => {
+            const input = {
+                title: 'Timer Quiz',
+                questions: [
+                    { question: 'Q1', type: 'short', correctAnswer: 'A', timer: 0 },
+                    { question: 'Q2', type: 'short', correctAnswer: 'B', timer: 'abc' },
+                    { question: 'Q3', type: 'short', correctAnswer: 'C', timer: '' },
+                ],
+            };
+            const result = QuizParser.toFlatSlides(input);
+            expect(result[1].timer).toBeNull();
+            expect(result[2].timer).toBeNull();
+            expect(result[3].timer).toBeNull();
+        });
+
+        it('should leave the timer unset in the legacy flat array format', () => {
+            const legacyInput = [
+                { type: 'round-title', title: 'Legacy Quiz' },
+                { type: 'multiple', question: 'Q1', options: ['A'], correctAnswer: 'A' },
+            ];
+            const result = QuizParser.toFlatSlides(legacyInput);
+            expect(result[0].timer).toBeNull();
+            expect(result[1].timer).toBeNull();
+        });
+    });
+
     describe('parseQuestions (Normalization)', () => {
         it('should distinguish between a list and a full quiz object', () => {
             const quizJson = JSON.stringify({
