@@ -7,6 +7,16 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.13] - 2026-12-05
+
+### Added
+
+- **Tests**: Added `tests/database-rules.test.js` (9 tests) covering the `questions`, `quizzes`, `answers` and `gameState` rules, including the anonymous-player read path.
+
+### Security
+
+- **Answer Key Exposure**: The `questions` collection is no longer readable by anonymous users. Its `.read` rule now requires a non-anonymous sign-in provider, matching the existing `.write` rule and the `quizzes` and `answers` rules. Previously any player who joined a game could fetch the answer key (`correctAnswer`, `options` and `acceptedAnswers`) directly from the database.
+
 ## [0.15.12] - 2026-12-03
 
 ### Changed
