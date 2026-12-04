@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.18] - 2026-12-05
+
+### Changed
+
+- **GitHub Actions Node 24 Migration**: GitHub removed Node 20 from Actions runners on 2026-09-23, and actions that still declare `runs.using: node20` are force-run on Node 24 with a deprecation warning. Every action is now pinned to the first major whose `action.yml` declares `runs.using: node24`: `actions/checkout` v4 to v5, `actions/setup-node` v4 to v5, and `actions/cache` v4 to v5. `actions/upload-artifact` moves from v4 to v6 rather than v5, because v5 still declares node20. The workflows' `node-version` moves from `'20'` to `'24'` to match local development and satisfy Playwright's `node >= 20` requirement.
+
 ## [0.15.17] - 2026-12-05
 
 ### Changed
