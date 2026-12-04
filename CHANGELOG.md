@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.17] - 2026-12-05
+
+### Changed
+
+- **Playwright Upgrade**: `@playwright/test` is upgraded from 1.58.0 to 1.65.2. GitHub moved the `ubuntu-latest` runner image to Ubuntu 26.04, and Playwright 1.58.0 ships no `ubuntu26.04-x64` browser build, so the CI browser-install step aborted with `Playwright does not support chromium on ubuntu26.04-x64` before any test ran. Ubuntu 26.04 support first shipped in 1.61.0; 1.65.2 is the current latest and requires Node 20, matching the workflow. `package-lock.json` resolves `@playwright/test`, `playwright` and `playwright-core` to 1.65.2.
+
 ## [0.15.16] - 2026-12-05
 
 ### Changed
