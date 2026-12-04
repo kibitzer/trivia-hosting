@@ -7,6 +7,12 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.19] - 2026-12-05
+
+### Changed
+
+- **GitHub Pages Actions Node 24 Migration**: Finishes the Node 24 migration started in 0.15.18 by moving the three GitHub Pages actions that still declared `runs.using: node20`. `actions/configure-pages` moves from v5 to v6 and `actions/deploy-pages` from v4 to v5, both of which declare `runs.using: node24`. `actions/upload-pages-artifact` moves from v3 to v5; it is a composite action at every major, and v5 nests `actions/upload-artifact` v7.0.0 instead of the older v4. From v4 onwards the uploaded artifact excludes hidden files by default, which is harmless here because the service worker precache list in `sw.js` contains only non-hidden paths.
+
 ## [0.15.18] - 2026-12-05
 
 ### Changed
