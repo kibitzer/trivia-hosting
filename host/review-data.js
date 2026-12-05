@@ -42,6 +42,19 @@ window.createReviewData = function (firebase, db, auth) {
             return this.questions[this.activeQuestionId] || null;
         },
 
+        /**
+         * The text of the question being edited, so the reviewer can judge
+         * whether the damaged value is plausible without leaving the page.
+         */
+        get activeQuestionText() {
+            if (this.activeFinding && this.activeFinding.questionText) {
+                return this.activeFinding.questionText;
+            }
+            const question = this.activeQuestion;
+            if (!question) return '';
+            return typeof question.question === 'string' ? question.question : '';
+        },
+
         get damageCount() {
             return this.findings.filter(
                 (f) => f.reason !== 'legacy-label' && f.reason !== 'needs-review'

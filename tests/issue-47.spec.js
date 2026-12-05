@@ -17,40 +17,46 @@ test.describe('Issue 47: Editor UI Panel Reordering', () => {
             throw new Error('Missing environment variables');
         }
 
-        // 1. Login
-        await page.goto(LOGIN_URL);
-        await page.fill('input[x-model="email"]', TEST_EMAIL);
-        await page.fill('input[x-model="password"]', TEST_PASSWORD);
-        await page.click('button[type="submit"]');
-        await expect(page.locator('h1:has-text("Welcome back")')).toBeVisible({ timeout: 10000 });
+        let testQuizId = null;
+        let questionId = null;
 
-        // 2. Create a specific test quiz via evaluate
-        const testQuizId = await page.evaluate(async () => {
-            const db = firebase.database();
-            const quizRef = db.ref('quizzes').push();
-            const qId = 'issue-47-test-q-' + Date.now();
-            
-            const questionData = {
-                id: qId,
-                question: 'Test Question',
-                factCheckingRequired: true,
-                factCheckingSource: 'Source Text',
-                notes: 'Notes Text',
-                type: 'multiple',
-                options: ['A', 'B'],
-                correctAnswer: 'A',
-                updatedAt: firebase.database.ServerValue.TIMESTAMP
-            };
-            
-            await db.ref('questions/' + qId).set(questionData);
-            await quizRef.set({
-                title: 'Issue 47 Test Quiz',
-                questions: [qId],
-                updatedAt: firebase.database.ServerValue.TIMESTAMP
+        try {
+            // 1. Login
+            await page.goto(LOGIN_URL);
+            await page.fill('input[x-model="email"]', TEST_EMAIL);
+            await page.fill('input[x-model="password"]', TEST_PASSWORD);
+            await page.click('button[type="submit"]');
+            await expect(page.locator('h1:has-text("Welcome back")')).toBeVisible({ timeout: 10000 });
+
+            // 2. Create a specific test quiz via evaluate
+            const created = await page.evaluate(async () => {
+                const db = firebase.database();
+                const quizRef = db.ref('quizzes').push();
+                const qId = 'issue-47-test-q-' + Date.now();
+
+                const questionData = {
+                    id: qId,
+                    question: 'Test Question',
+                    factCheckingRequired: true,
+                    factCheckingSource: 'Source Text',
+                    notes: 'Notes Text',
+                    type: 'multiple',
+                    options: ['A', 'B'],
+                    correctAnswer: 'A',
+                    updatedAt: firebase.database.ServerValue.TIMESTAMP
+                };
+
+                await db.ref('questions/' + qId).set(questionData);
+                await quizRef.set({
+                    title: 'Issue 47 Test Quiz',
+                    questions: [qId],
+                    updatedAt: firebase.database.ServerValue.TIMESTAMP
+                });
+
+                return { quizId: quizRef.key, questionId: qId };
             });
-            
-            return quizRef.key;
-        });
+            testQuizId = created.quizId;
+            questionId = created.questionId;
 
         // 3. Open the editor
         await page.goto(`${EDITOR_URL}?quizId=${testQuizId}`);
@@ -98,5 +104,25 @@ test.describe('Issue 47: Editor UI Panel Reordering', () => {
         // Source Verification and Host Notes labels should be top-aligned
         // Allowing 5px tolerance for font rendering/padding differences if any
         expect(Math.abs(sourceBox.y - notesBox.y)).toBeLessThan(5);
+        } finally {
+            // --- Cleanup Step ---
+            // Without this the quiz and its question are left behind in the
+            // shared database, polluting the real quiz bank on every run.
+            console.log('[TEST] Cleaning up Firebase data...');
+
+            // The editor redirects to the dashboard when the quiz it is
+            // editing disappears, which destroys the execution context
+            // part-way through the cleanup evaluate. Navigate away first.
+            await page.goto(`http://localhost:${PORT}/host/dashboard.html`).catch(() => {});
+            await page.waitForLoadState('networkidle').catch(() => {});
+
+            await page.evaluate(async ({ quizId, qId }) => {
+                const db = firebase.database();
+                const removals = [];
+                if (quizId) removals.push(db.ref(`quizzes/${quizId}`).remove());
+                if (qId) removals.push(db.ref(`questions/${qId}`).remove());
+                await Promise.all(removals);
+            }, { quizId: testQuizId, qId: questionId });
+        }
     });
 });

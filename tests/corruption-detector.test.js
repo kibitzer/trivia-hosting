@@ -132,6 +132,27 @@ describe('TriviaCorruptionDetector', () => {
             expect(findings[0].value).toBe('14');
         });
 
+        it('should carry the question text on every finding', () => {
+            const findings = detector.scanQuestion('q1', {
+                question: 'What is the value of pi?',
+                type: 'multiple',
+                options: ['A) 3.14', 'B) 2.71'],
+                correctAnswer: '14',
+            });
+            expect(findings.length).toBeGreaterThan(0);
+            for (const finding of findings) {
+                expect(finding.questionText).toBe('What is the value of pi?');
+            }
+        });
+
+        it('should report an empty question text when there is none', () => {
+            const findings = detector.scanQuestion('q1', {
+                type: 'short',
+                correctAnswer: '14',
+            });
+            expect(findings[0].questionText).toBe('');
+        });
+
         it('should report a corrupted question text', () => {
             const findings = detector.scanQuestion('q1', {
                 question: '14',

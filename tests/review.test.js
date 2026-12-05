@@ -56,6 +56,24 @@ describe('Question Review Data', () => {
             expect(review.isClean).toBe(true);
         });
 
+        it('should expose the question text of the open finding', () => {
+            review.questions = {
+                q1: { question: 'What is pi to 2dp?', type: 'short', correctAnswer: '14' },
+            };
+            review.runScan();
+
+            expect(review.activeQuestionText).toBe('What is pi to 2dp?');
+        });
+
+        it('should expose the question text on each finding', () => {
+            review.questions = {
+                q1: { question: 'What is pi to 2dp?', type: 'short', correctAnswer: '14' },
+            };
+            review.runScan();
+
+            expect(review.findings[0].questionText).toBe('What is pi to 2dp?');
+        });
+
         it('should open the first finding automatically', () => {
             review.questions = {
                 q1: { question: 'Q?', type: 'short', correctAnswer: '14' },

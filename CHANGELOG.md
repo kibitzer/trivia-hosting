@@ -7,6 +7,17 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.23] - 2026-12-05
+
+### Fixed
+
+- **Review Tool Shows the Question**: Every finding returned by `TriviaCorruptionDetector.scanQuestion()` now carries a `questionText` property, and `host/review-data.js` exposes it through a new `activeQuestionText` getter. `host/review.html` shows a "The question" row above the stored value in the editor panel and the question beneath the damaged value in the findings list (new `.question-context` and `.question-context-sm` styles), so a reviewer can judge whether a damaged answer such as `14` is plausible without knowing what was asked.
+- **Test Data Leaked Into the Live Bank**: `tests/issue-47.spec.js` created a quiz and never removed it, so every CI run since v0.15.6 left an "Issue 47 Test Quiz" behind, and the other specs cleaned up only at the end of the test body, so a failed assertion skipped cleanup entirely. Every spec that writes test data (`tests/issue-47.spec.js`, `tests/browser.spec.js`, `tests/import.spec.js` and `tests/rte.spec.js`) now removes it in a `finally` block. `tests/issue-47.spec.js` also returns the created quiz and question ids from its seeding evaluate instead of reconstructing the question id from `Date.now()` on the Node side.
+
+### Tests
+
+- Added `tests/e2e-cleanup.test.js`, a static guard that parses every `tests/*.spec.js` and asserts that any spec writing under `quizzes` or `questions` also removes from that collection and has a `finally` block, so the leak cannot return unnoticed.
+
 ## [0.15.22] - 2026-12-05
 
 ### Added

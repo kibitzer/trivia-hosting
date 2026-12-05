@@ -254,12 +254,18 @@ window.TriviaCorruptionDetector = {
      *
      * @param {string} id the question id
      * @param {object} question the stored question
-     * @returns {Array<{id: string, field: string, value: string, reason: string, suggested: string|null}>}
+     * @returns {Array<{id: string, field: string, value: string, questionText: string, reason: string, suggested: string|null}>}
      */
     scanQuestion(id, question) {
         if (!question || typeof question !== 'object') return [];
 
         const findings = [];
+
+        // Every finding carries the question it came from. Without it a
+        // reviewer cannot tell whether the damaged value is plausible: an
+        // answer of "14" is meaningless until you see the question asked.
+        const questionText =
+            typeof question.question === 'string' ? question.question.trim() : '';
 
         // The question text itself.
         const textAnalysis = this.analyseValue(question.question);
@@ -268,6 +274,7 @@ window.TriviaCorruptionDetector = {
                 id,
                 field: 'question',
                 value: question.question,
+                questionText,
                 reason: textAnalysis.reason,
                 suggested: textAnalysis.suggested,
                 suggestions: textAnalysis.suggestions || []
@@ -285,6 +292,7 @@ window.TriviaCorruptionDetector = {
                     id,
                     field: 'correctAnswer',
                     value: answer,
+                    questionText,
                     reason: analysis.reason,
                     suggested: analysis.suggested,
                     suggestions: analysis.suggestions || []
@@ -305,6 +313,7 @@ window.TriviaCorruptionDetector = {
                         id,
                         field: `options[${index}]`,
                         value: option,
+                        questionText,
                         reason: 'legacy-label',
                         suggested: null
                     });
@@ -316,6 +325,7 @@ window.TriviaCorruptionDetector = {
                     id,
                     field: `options[${index}]`,
                     value: option,
+                    questionText,
                     reason: analysis.reason,
                     suggested: analysis.suggested,
                     suggestions: analysis.suggestions || []

@@ -27,8 +27,12 @@ test.describe('Rich Text Editor Regression', () => {
         await page.click('button[type="submit"]');
         await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
 
+        let testQuizId = null;
+        let multiQuizId = null;
+
         // 2. Create a specific test quiz via evaluate
-        const testQuizId = await page.evaluate(async () => {
+        try {
+        testQuizId = await page.evaluate(async () => {
             const db = firebase.database();
             const quizRef = db.ref('quizzes').push();
             const qId = 'rte-test-q-' + Date.now();
@@ -97,7 +101,7 @@ test.describe('Rich Text Editor Regression', () => {
         await page.goto(`http://localhost:${PORT}/host/dashboard.html`);
         await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible();
 
-        const multiQuizId = await page.evaluate(async () => {
+        multiQuizId = await page.evaluate(async () => {
             const db = firebase.database();
             const quizRef = db.ref('quizzes').push();
             
@@ -139,24 +143,27 @@ test.describe('Rich Text Editor Regression', () => {
         // The editor watches the quiz ref and redirects to the dashboard when the
         // quiz disappears. Navigating away first avoids that redirect destroying
         // the execution context part-way through the cleanup evaluate.
-        await page.goto(`http://localhost:${PORT}/host/dashboard.html`);
-        await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
+        } finally {
+            await page.goto(`http://localhost:${PORT}/host/dashboard.html`);
+            await expect(page.locator('h1:has-text("Welcome back!")')).toBeVisible({ timeout: 10000 });
 
-        const cleanup = async (id) => {
-            await page.evaluate(async (quizId) => {
-                const db = firebase.database();
-                const snap = await db.ref('quizzes/' + quizId).once('value');
-                const data = snap.val();
-                if (data && data.questions) {
-                    for (const qId of data.questions) {
-                        if (typeof qId === 'string') await db.ref('questions/' + qId).remove();
+            const cleanup = async (id) => {
+                if (!id) return;
+                await page.evaluate(async (quizId) => {
+                    const db = firebase.database();
+                    const snap = await db.ref('quizzes/' + quizId).once('value');
+                    const data = snap.val();
+                    if (data && data.questions) {
+                        for (const qId of data.questions) {
+                            if (typeof qId === 'string') await db.ref('questions/' + qId).remove();
+                        }
                     }
-                }
-                await db.ref('quizzes/' + quizId).remove();
-            }, id);
-        };
+                    await db.ref('quizzes/' + quizId).remove();
+                }, id);
+            };
 
-        await cleanup(testQuizId);
-        await cleanup(multiQuizId);
+            await cleanup(testQuizId);
+            await cleanup(multiQuizId);
+        }
     });
 });

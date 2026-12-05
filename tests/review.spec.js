@@ -64,6 +64,17 @@ test.describe('Question Review E2E', () => {
             // The healthy control question is not reported.
             await expect(page.locator('.finding-row .finding-value:has-text("Paris")')).toHaveCount(0);
 
+            // The question itself is shown, so a reviewer can judge the
+            // damaged answer without leaving the page. It appears both in
+            // the editor panel and in the findings list, so scope to the
+            // findings list to avoid a strict mode violation.
+            await expect(
+                page.locator('.finding-row .question-context:has-text("What is pi")')
+            ).toBeVisible({ timeout: 10000 });
+            await expect(
+                page.locator('.editor-panel .question-context:has-text("What is pi")')
+            ).toBeVisible({ timeout: 10000 });
+
             // The suggestion chips are offered, because the split point of
             // the lost decimal is unknowable.
             await expect(page.locator('.suggestion-chip').first()).toBeVisible();
