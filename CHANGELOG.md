@@ -7,6 +7,20 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.21] - 2026-12-05
+
+### Fixed
+
+- **Offline Startup**: The service worker precache list omitted every page's own script (`player-alpine.js`, `host/host-alpine.js`, `host/host-data.js`, `host/dashboard-data.js`, `host/editor-data.js`, `host/browser-data.js`) and the `host/browser.html` page itself, so a cached page loaded without its controller and the app could not start while offline.
+
+### Changed
+
+- **Cache Version**: The cache name is bumped to `trivia-v1.3`, so the corrected shell replaces the incomplete one instead of being served alongside it.
+- **Install**: Precaching is now per-asset rather than a single `addAll()`, so one missing file cannot abort installation of the whole shell, and `skipWaiting()` is called once the shell is stored.
+- **Activate**: A new `activate` handler deletes every cache whose name is not the current one and calls `clients.claim()`.
+- **Fetch Strategy**: The fetch handler serves the app shell cache-first with a background refresh that updates the cached copy on each successful network response, and never serves Firebase data paths (`/questions`, `/quizzes`, `/players`, `/gameState`, `/answers`, `/connected`) from the cache. Non-`GET` requests are passed straight through.
+- **Tests**: Added `tests/service-worker.test.js`, which asserts that every precached asset exists, that every page and every page script is precached, that the cache name is versioned, that old caches are deleted on activate, and that Firebase data paths are never precached.
+
 ## [0.15.20] - 2026-12-05
 
 ### Fixed
