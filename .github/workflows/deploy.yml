@@ -8,6 +8,11 @@ on:
             - 'config/database.rules.json'
             - 'config/firebase.json'
             - '.github/workflows/deploy.yml'
+    # Allows the rules to be deployed on demand. The push trigger only
+    # fires when one of the paths above changes, so without this there is
+    # no way to redeploy the rules after a change that was already
+    # committed and pushed.
+    workflow_dispatch:
 
 permissions:
   contents: read
