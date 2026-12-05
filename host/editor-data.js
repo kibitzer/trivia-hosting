@@ -480,7 +480,12 @@ window.createEditorData = function (firebase, db, auth, storage) {
                     // Normalize question content
                     q.question = this._normalizeString(q.question);
                     if (q.options) {
-                        q.options = q.options.map((o) => this._normalizeString(o));
+                        // Strip legacy option labels ("A) ") using each
+                        // option's position, so content like "E. coli" or
+                        // "3.14" is left intact.
+                        q.options = q.options.map((o, i) =>
+                            TriviaDataService.stripOptionLabel(o, i)
+                        );
                     }
                     if (q.correctAnswer && typeof q.correctAnswer === 'string') {
                         q.correctAnswer = this._normalizeString(q.correctAnswer);
@@ -489,7 +494,15 @@ window.createEditorData = function (firebase, db, auth, storage) {
                     // Fix: If MC correct answer is not in options, try to find a case-insensitive match or default to first option
                     if (q.type === 'multiple' && q.options && q.options.length > 0) {
                         if (!q.options.includes(q.correctAnswer)) {
-                            const match = q.options.find(o => o.toLowerCase() === (q.correctAnswer || '').toLowerCase());
+                            // The answer may still carry its own label ("A) London"),
+                            // so match it against the options with labels stripped.
+                            const bareAnswer = TriviaDataService.stripOptionLabel(
+                                q.correctAnswer,
+                                q.options.indexOf(q.correctAnswer)
+                            );
+                            const match =
+                                q.options.find(o => o.toLowerCase() === bareAnswer.toLowerCase()) ||
+                                q.options.find(o => o.toLowerCase() === (q.correctAnswer || '').toLowerCase());
                             if (match) {
                                 q.correctAnswer = match;
                             } else {
@@ -987,7 +1000,11 @@ window.createEditorData = function (firebase, db, auth, storage) {
                     if (q.question !== normQ) q.question = normQ;
 
                     if (q.options) {
-                        q.options = q.options.map(o => this._normalizeString(o));
+                        // Strip legacy option labels ("A) ") using each option's
+                        // position, so content like "E. coli" or "3.14" survives.
+                        q.options = q.options.map((o, i) =>
+                            TriviaDataService.stripOptionLabel(o, i)
+                        );
                     }
 
                     if (q.correctAnswer && typeof q.correctAnswer === 'string') {
@@ -1022,7 +1039,15 @@ window.createEditorData = function (firebase, db, auth, storage) {
                     } else if (q.type === 'multiple' && q.options) {
                         const normCorrect = this._normalizeString(q.correctAnswer);
                         if (!q.options.includes(normCorrect)) {
-                            const match = q.options.find(o => this._normalizeString(o) === normCorrect);
+                            // The answer may still carry its own label ("A) London"),
+                            // so also compare against the option with any label stripped.
+                            const bareCorrect = TriviaDataService.stripOptionLabel(
+                                normCorrect,
+                                q.options.indexOf(normCorrect)
+                            );
+                            const match =
+                                q.options.find(o => this._normalizeString(o) === bareCorrect) ||
+                                q.options.find(o => this._normalizeString(o) === normCorrect);
                             if (match) {
                                 if (q.correctAnswer !== match) q.correctAnswer = match;
                             } else {

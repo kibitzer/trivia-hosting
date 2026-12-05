@@ -80,14 +80,43 @@ window.TriviaDataService = {
     },
 
     /**
-     * Mild normalization for storage: trims and removes legacy prefixes like 'A) ', '1. ', etc.
+     * Mild normalization for storage: trims surrounding whitespace.
      * Preserves casing and internal punctuation.
+     *
+     * Option-label prefixes ("A) ", "B. ") are NOT stripped here. They are
+     * removed only by `stripOptionLabel()`, which needs the option's position
+     * in the list to know that a leading marker is a label rather than
+     * legitimate content. Stripping them generically corrupted real answers
+     * such as "3.14" (-> "14") and "E. coli" (-> "coli").
      */
     normalizeString(s) {
         if (typeof s !== 'string') return s;
-        return s.trim()
-            .replace(/^[A-Fa-f0-9][).]\s*/, '')
-            .trim();
+        return s.trim();
+    },
+
+    /**
+     * Removes a legacy option label from an option string, using the
+     * option's position in the list as the disambiguator.
+     *
+     * A leading marker such as "A) " or "B. " is only treated as a label
+     * when it matches the letter expected at that position (A, B, C, ...).
+     * That way "E. coli" at position 0 keeps its "E." (the list expects "A"
+     * there) while a genuine "E) Madrid" at position 4 loses its label.
+     *
+     * @param {*} text the option text
+     * @param {number} index the zero-based position of the option in its list
+     * @returns {*} the option text without its label
+     */
+    stripOptionLabel(text, index) {
+        if (typeof text !== 'string') return text;
+        const trimmed = text.trim();
+        if (!Number.isInteger(index) || index < 0 || index >= 26) return trimmed;
+
+        const expected = String.fromCharCode(65 + index); // A, B, C ...
+        const match = trimmed.match(new RegExp('^' + expected + '[).]\\s+'));
+        if (!match) return trimmed;
+
+        return trimmed.slice(match[0].length).trim();
     },
 
     /**
@@ -102,13 +131,40 @@ window.TriviaDataService = {
     },
 
     /**
+     * Strips a leading option label from an answer the player typed, for
+     * comparison purposes only.
+     *
+     * A player who answers "A) London" should still be accepted when the
+     * stored answer is "London". Only the unambiguous ")" form is handled
+     * here: the "X. " form is indistinguishable from content such as
+     * "E. coli" without knowing the option's position, and is handled by
+     * `stripOptionLabel()` where that position is known.
+     *
+     * @param {*} s the player's answer
+     * @returns {*} the answer without a leading label
+     */
+    stripTypedLabel(s) {
+        if (typeof s !== 'string') return s;
+        const trimmed = s.trim();
+        const match = trimmed.match(/^([A-Z])\)\s*/);
+        if (!match) return trimmed;
+        return trimmed.slice(match[0].length).trim();
+    },
+
+    /**
      * Checks if a player's answer matches the correct answer, accounting for variations.
      */
     checkAnswer(playerAnswer, correctAnswer, acceptedAnswers = []) {
-        const normPlayer = this.normalizeForComparison(playerAnswer || '');
-        
+        const normPlayer = this.normalizeForComparison(this.stripTypedLabel(playerAnswer || ''));
+        const normCorrect = this.normalizeForComparison(correctAnswer || '');
+
         // Direct match
-        if (normPlayer === this.normalizeForComparison(correctAnswer || '')) return true;
+        if (normPlayer === normCorrect) return true;
+
+        // The stored answer may still carry a legacy label ("A) London").
+        if (this.normalizeForComparison(this.stripTypedLabel(correctAnswer || '')) === normPlayer) {
+            return true;
+        }
 
         // Check accepted variations (for short answer)
         if (acceptedAnswers && acceptedAnswers.length > 0) {

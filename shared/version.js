@@ -1,5 +1,5 @@
 // Single source of truth for the app version
-window.TRIVIA_VERSION = '0.15.19';
+window.TRIVIA_VERSION = '0.15.20';
 
 // Helper to display it
 window.displayVersion = function (elementId) {

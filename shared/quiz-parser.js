@@ -21,6 +21,70 @@ window.QuizParser = {
     },
 
     /**
+     * Normalizes a multiple-choice option list, stripping legacy option
+     * labels ("A) ", "B. ") using each option's position in the list.
+     *
+     * The position is what makes this safe: a leading marker is only read
+     * as a label when it matches the letter expected at that position.
+     * "E. coli" at position 0 therefore keeps its "E.", while a genuine
+     * "E) Madrid" at position 4 loses its label.
+     *
+     * @param {Array} options the raw option strings
+     * @returns {Array} the trimmed option strings, without labels
+     */
+    _normalizeOptionList(options) {
+        if (!Array.isArray(options)) return [];
+        return options.map((option, index) =>
+            TriviaDataService.stripOptionLabel(option, index)
+        );
+    },
+
+    /**
+     * Resolves a multiple-choice answer against the normalized option list.
+     *
+     * The answer may arrive with or without a label ("London" or "B) Paris"),
+     * so it is compared against the option text with any label removed from
+     * both sides.
+     *
+     * @param {string} answer the raw correct answer
+     * @param {Array} rawOptions the original option strings
+     * @param {Array} options the normalized option strings
+     * @returns {string} the answer, preferring the matching option's text
+     */
+    _resolveOptionAnswer(answer, rawOptions, options) {
+        const trimmed = TriviaDataService.normalizeString(answer || '');
+
+        // Exact match against the normalized options.
+        const exact = options.find((option) => option === trimmed);
+        if (exact !== undefined) return exact;
+
+        // The answer may carry its own label ("B) Paris"). Find the option
+        // whose position matches that label, then compare the two texts
+        // without labels.
+        const labelMatch = /^([A-Za-z])[).]\s+/.exec(trimmed);
+        if (labelMatch) {
+            const expected = labelMatch[1].toUpperCase();
+            const index = rawOptions.findIndex(
+                (option, i) => String.fromCharCode(65 + i) === expected
+            );
+            if (index >= 0) {
+                const candidate = TriviaDataService.stripOptionLabel(rawOptions[index], index);
+                const bareAnswer = trimmed.slice(labelMatch[0].length).trim();
+                if (candidate.toLowerCase() === bareAnswer.toLowerCase()) {
+                    return options[index];
+                }
+            }
+        }
+
+        // Fall back to a case-insensitive comparison.
+        const lower = trimmed.toLowerCase();
+        const loose = options.find((option) => option.toLowerCase() === lower);
+        if (loose !== undefined) return loose;
+
+        return trimmed;
+    },
+
+    /**
      * Converts any quiz input into the Standard Structured Format (for Editor).
      * @returns {Object} { title, questions: [ ...mixed types... ] }
      */
@@ -96,10 +160,10 @@ window.QuizParser = {
 
                 if (newQ.questionType === 'MC') {
                     const rawOptions = item.options || [];
-                    newQ.options = rawOptions.map((o) => TriviaDataService.normalizeString(o));
+                    newQ.options = this._normalizeOptionList(rawOptions);
 
                     let correct = item.correctAnswer || item.answer;
-                    newQ.answer = TriviaDataService.normalizeString(correct);
+                    newQ.answer = this._resolveOptionAnswer(correct, rawOptions, newQ.options);
                 } else {
                     newQ.answer = Array.isArray(item.correctAnswer)
                         ? item.correctAnswer[0]
@@ -210,12 +274,20 @@ window.QuizParser = {
 
             // Handle common variations. 'single' is often used for short answer in some formats.
             const isMC = ['multiple', 'MC', 'true-false'].includes(item.type) || item.questionType === 'MC';
-            
+
+            // Strip legacy option labels ("A) ") using each option's position,
+            // so content like "E. coli" or "3.14" is left intact.
+            const rawOptions = Array.isArray(item.options) ? item.options : [];
+            const options = isMC ? this._normalizeOptionList(rawOptions) : rawOptions;
+            const correctAnswer = item.correctAnswer || item.answer || '';
+
             return {
                 type: isMC ? 'multiple' : 'short',
                 question: item.question || item.text || 'New Question?',
-                options: Array.isArray(item.options) ? item.options : [],
-                correctAnswer: item.correctAnswer || item.answer || '',
+                options,
+                correctAnswer: isMC
+                    ? this._resolveOptionAnswer(correctAnswer, rawOptions, options)
+                    : correctAnswer,
                 timer: this._resolveTimer(item.timer),
                 difficulty: item.difficulty || 'Medium',
                 tags: Array.isArray(item.tags) ? item.tags : (item.category ? [item.category] : []),
@@ -322,9 +394,9 @@ window.QuizParser = {
 
                 if (newQ.questionType === 'MC') {
                     const rawOptions = item.options || [];
-                    newQ.options = rawOptions.map((o) => TriviaDataService.normalizeString(o));
+                    newQ.options = this._normalizeOptionList(rawOptions);
                     let correct = item.correctAnswer || item.answer;
-                    newQ.answer = TriviaDataService.normalizeString(correct);
+                    newQ.answer = this._resolveOptionAnswer(correct, rawOptions, newQ.options);
                 } else {
                     newQ.answer = Array.isArray(item.correctAnswer)
                         ? item.correctAnswer[0]

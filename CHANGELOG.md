@@ -7,6 +7,18 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [0.15.20] - 2026-12-05
+
+### Fixed
+
+- **Option Labels Stripped From Real Answers**: `TriviaDataService.normalizeString()` removed any leading `[A-Fa-f0-9]` character followed by `)` or `.`, so genuine content was silently corrupted on the way into storage: `3.14` became `14` and `E. coli` became `coli`. Because normalization runs on the import path, the corruption was persisted rather than merely displayed. `normalizeString()` now only trims surrounding whitespace and strips nothing else.
+
+### Changed
+
+- **Position-Aware Label Stripping**: The new `TriviaDataService.stripOptionLabel(text, index)` removes a legacy `"A) "`-style label only when the marker matches the letter expected at that option's position. `"E. coli"` at position 0 is therefore left untouched, while a genuine `"E) Madrid"` at position 4 is cleaned. `shared/quiz-parser.js` gained `_normalizeOptionList()` and `_resolveOptionAnswer()` so both the import path and the host slide flattening normalize labelled options and resolve labelled answers correctly. The editor's load and save paths in `host/editor-data.js` use the same position-aware stripping, including when re-matching a correct answer against its options.
+- **Answer Comparison**: Leniency is preserved for players who type a label themselves. The new `stripTypedLabel()` accepts an answer typed as `"A) London"` when the stored answer is `"London"`, and the comparison is applied to both sides without altering the stored value.
+- **Tests**: Added `normalizeString`, `stripOptionLabel` and `stripTypedLabel` suites to `tests/data-service.test.js`, extended its `checkAnswer` coverage, and added an `Option Label Handling` suite to `tests/quiz-parser.test.js`.
+
 ## [0.15.19] - 2026-12-05
 
 ### Changed

@@ -368,4 +368,88 @@ describe('QuizParser Shared Logic', () => {
             expect(QuizParser.validate(validQuiz).valid).toBe(true);
         });
     });
+
+    describe('Option Label Handling', () => {
+        it('should strip legacy labels from options during import', () => {
+            const input = [
+                {
+                    type: 'multiple',
+                    question: 'Capital of France?',
+                    options: ['A) London', 'B) Paris', 'C) Rome'],
+                    correctAnswer: 'B) Paris',
+                },
+            ];
+            const [q] = QuizParser.parseQuestions(JSON.stringify(input));
+            expect(q.options).toEqual(['London', 'Paris', 'Rome']);
+            expect(q.correctAnswer).toBe('Paris');
+        });
+
+        it('should not corrupt scientific content during import', () => {
+            const input = [
+                { type: 'short', question: 'Value of pi?', correctAnswer: '3.14' },
+                { type: 'short', question: 'Organism?', correctAnswer: 'E. coli' },
+            ];
+            const results = QuizParser.parseQuestions(JSON.stringify(input));
+            expect(results[0].correctAnswer).toBe('3.14');
+            expect(results[1].correctAnswer).toBe('E. coli');
+        });
+
+        it('should not corrupt an option that looks like a label', () => {
+            const input = [
+                {
+                    type: 'multiple',
+                    question: 'Which organism?',
+                    options: ['E. coli', 'B) London', 'C) Rome'],
+                    correctAnswer: 'E. coli',
+                },
+            ];
+            const [q] = QuizParser.parseQuestions(JSON.stringify(input));
+            expect(q.options[0]).toBe('E. coli');
+            expect(q.correctAnswer).toBe('E. coli');
+        });
+
+        it('should keep a labelled answer that matches the option text', () => {
+            const input = [
+                {
+                    type: 'multiple',
+                    question: 'Q',
+                    options: ['A) London', 'B) Paris'],
+                    correctAnswer: 'B) Paris',
+                },
+            ];
+            const [q] = QuizParser.parseQuestions(JSON.stringify(input));
+            expect(q.correctAnswer).toBe('Paris');
+        });
+
+        it('should leave an unlabelled answer unchanged', () => {
+            const input = [
+                {
+                    type: 'multiple',
+                    question: 'Q',
+                    options: ['London', 'Paris'],
+                    correctAnswer: 'Paris',
+                },
+            ];
+            const [q] = QuizParser.parseQuestions(JSON.stringify(input));
+            expect(q.correctAnswer).toBe('Paris');
+        });
+
+        it('should strip labels when flattening to host slides', () => {
+            const input = {
+                title: 'Labelled Quiz',
+                questions: [
+                    {
+                        type: 'multiple',
+                        question: 'Capital of France?',
+                        options: ['A) London', 'B) Paris'],
+                        correctAnswer: 'B) Paris',
+                    },
+                ],
+            };
+            const slides = QuizParser.toFlatSlides(input);
+            const question = slides.find((s) => s.type === 'question');
+            expect(question.options).toEqual(['London', 'Paris']);
+            expect(question.answer).toBe('Paris');
+        });
+    });
 });
