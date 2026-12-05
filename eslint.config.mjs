@@ -26,6 +26,7 @@ export default [
                 TriviaUI: 'readonly',
                 TriviaDataService: 'readonly',
                 TriviaSanitizer: 'readonly',
+                TriviaCorruptionDetector: 'readonly',
             },
         },
         rules: {

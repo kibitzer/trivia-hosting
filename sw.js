@@ -8,7 +8,7 @@
 //   - Old caches are deleted on activate so a new deploy does not leave
 //     stale files behind.
 
-const CACHE_NAME = 'trivia-v1.3';
+const CACHE_NAME = 'trivia-v1.4';
 
 // The application shell. Every page's own script must be listed here,
 // otherwise the app cannot start while offline.
@@ -25,12 +25,15 @@ const ASSETS = [
     './host/editor-data.js',
     './host/browser.html',
     './host/browser-data.js',
+    './host/review.html',
+    './host/review-data.js',
     './host/login.html',
     './shared/styles.css',
     './shared/head-helper.js',
     './shared/version.js',
     './shared/ui-components.js',
     './shared/sanitizer.js',
+    './shared/corruption-detector.js',
     './shared/data-service.js',
     './shared/firebase-helper.js',
     './shared/quiz-parser.js',

@@ -9,13 +9,23 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [0.15.21] - 2026-12-05
 
+### Added
+
+- **Corrupted Answer Review Tool**: `shared/corruption-detector.js` (`window.TriviaCorruptionDetector`) scans stored answers and options for values damaged by the legacy `^[A-Fa-f0-9][).]\s*` label-stripping regex and reports a reason for each finding (`numeric`, `species-epithet`, `leading-number`, `surviving-marker`, `needs-review`, `legacy-label`, `marker-mismatch`). Detection is positional, so `E. coli` at the start of an option is not flagged while `E. coli` stored as an answer is. `suggestDecimals()` offers every plausible decimal reconstruction because the lost character cannot be recovered with certainty, and `explain()` returns a human-readable message per reason.
+- **Admin Review Page**: `host/review.html` and `host/review-data.js` add a dashboard-linked review screen with All / Damaged / Needs review / Labels filters, a summary of the three counts, and an editor panel offering clickable suggestion chips plus Save, Reset, "It is fine as it is" and "Remove label" actions. Repairs are written only when a reviewer confirms them, through `TriviaDataService.questionRef(id).set(...)`, and the local cache is updated so a rescan reflects the fix.
+- **Shared Loader and Lint**: `shared/head-helper.js` injects the detector before `shared/data-service.js`, `host/dashboard.html` links to the review page, and `eslint.config.mjs` declares the `TriviaCorruptionDetector` global.
+
+### Tests
+
+- Added `tests/corruption-detector.test.js` and `tests/review.test.js` for the detector and the review component, plus `tests/review.spec.js`, a Playwright spec that seeds a question whose answer lost its decimal point, confirms the healthy control question is not reported, applies a suggestion chip and verifies the corrected value in the database.
+
 ### Fixed
 
 - **Offline Startup**: The service worker precache list omitted every page's own script (`player-alpine.js`, `host/host-alpine.js`, `host/host-data.js`, `host/dashboard-data.js`, `host/editor-data.js`, `host/browser-data.js`) and the `host/browser.html` page itself, so a cached page loaded without its controller and the app could not start while offline.
 
 ### Changed
 
-- **Cache Version**: The cache name is bumped to `trivia-v1.3`, so the corrected shell replaces the incomplete one instead of being served alongside it.
+- **Cache Version**: The cache name is bumped to `trivia-v1.4`, so the corrected shell — now also precaching the review page, its controller and the corruption detector — replaces the incomplete one instead of being served alongside it.
 - **Install**: Precaching is now per-asset rather than a single `addAll()`, so one missing file cannot abort installation of the whole shell, and `skipWaiting()` is called once the shell is stored.
 - **Activate**: A new `activate` handler deletes every cache whose name is not the current one and calls `clients.claim()`.
 - **Fetch Strategy**: The fetch handler serves the app shell cache-first with a background refresh that updates the cached copy on each successful network response, and never serves Firebase data paths (`/questions`, `/quizzes`, `/players`, `/gameState`, `/answers`, `/connected`) from the cache. Non-`GET` requests are passed straight through.

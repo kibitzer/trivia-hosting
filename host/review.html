@@ -1,0 +1,420 @@
+<!doctype html>
+<html lang="en">
+    <head>
+        <meta charset="UTF-8" />
+        <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+        <title>Question Review - Trivia Night</title>
+
+        <!-- Shared Head Helper (Dependencies) -->
+        <script src="../shared/head-helper.js"></script>
+
+        <style>
+        .review-layout {
+            display: grid;
+            grid-template-columns: 240px 1fr;
+            min-height: 100vh;
+        }
+        .sidebar-nav {
+            background: var(--color-surface);
+            border-right: 1px solid var(--color-border);
+            padding: 2rem 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 2rem;
+            position: sticky;
+            top: 0;
+            height: 100vh;
+        }
+        .nav-group {
+            display: flex;
+            flex-direction: column;
+            gap: 0.5rem;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 0.75rem;
+            padding: 0.75rem 1rem;
+            border-radius: var(--radius-md);
+            color: var(--color-text-muted);
+            font-weight: 700;
+            transition: var(--transition);
+            text-decoration: none !important;
+            font-size: 0.875rem;
+        }
+        .nav-item:hover {
+            background: var(--color-bg);
+            color: var(--color-primary);
+        }
+        .nav-item.active {
+            background: var(--color-primary-light);
+            color: var(--color-primary);
+        }
+
+        .main-workspace {
+            padding: 2.5rem;
+            max-width: 1200px;
+            display: flex;
+            flex-direction: column;
+            gap: 1.5rem;
+        }
+
+        .finding-row {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            gap: 1rem;
+            padding: 0.875rem 1rem;
+            border: 1px solid var(--color-border);
+            border-radius: var(--radius-md);
+            background: var(--color-surface);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .finding-row:hover {
+            border-color: var(--color-primary);
+        }
+        .finding-row.active {
+            border-color: var(--color-primary);
+            background: var(--color-primary-light);
+        }
+        .finding-value {
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+            background: var(--color-bg);
+            padding: 0.125rem 0.375rem;
+            border-radius: var(--radius-sm);
+            word-break: break-word;
+        }
+        .finding-value.struck {
+            text-decoration: line-through;
+            color: var(--color-text-muted);
+        }
+
+        .editor-panel {
+            border: 2px solid var(--color-primary);
+            border-radius: var(--radius-md);
+            background: var(--color-surface);
+            padding: 1.5rem;
+            display: flex;
+            flex-direction: column;
+            gap: 1rem;
+        }
+        .field-row {
+            display: flex;
+            flex-direction: column;
+            gap: 0.375rem;
+        }
+        .field-row label {
+            font-size: 0.75rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.05em;
+            color: var(--color-text-muted);
+        }
+
+        .badge {
+            display: inline-flex;
+            align-items: center;
+            padding: 0.125rem 0.5rem;
+            border-radius: var(--radius-full);
+            font-size: 0.6875rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.03em;
+        }
+        .badge-danger {
+            background: var(--color-danger-bg);
+            color: var(--color-danger);
+        }
+        .badge-warning {
+            background: var(--color-warning-bg);
+            color: var(--color-warning);
+        }
+        .badge-info {
+            background: var(--color-primary-light);
+            color: var(--color-primary);
+        }
+
+        .suggestion-chip {
+            background: white;
+            color: var(--color-text);
+            border-color: var(--color-border);
+            font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+        }
+        .suggestion-chip:hover:not(:disabled) {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+        .suggestion-chip.selected {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+            color: white;
+        }
+
+        .filter-tabs {
+            display: flex;
+            gap: 0.5rem;
+            flex-wrap: wrap;
+        }
+        .filter-tab {
+            padding: 0.375rem 0.75rem;
+            border-radius: var(--radius-full);
+            border: 1px solid var(--color-border);
+            background: var(--color-surface);
+            font-size: 0.8125rem;
+            font-weight: 700;
+            color: var(--color-text-muted);
+            cursor: pointer;
+            transition: var(--transition);
+        }
+        .filter-tab:hover {
+            border-color: var(--color-primary);
+            color: var(--color-primary);
+        }
+        .filter-tab.active {
+            background: var(--color-primary);
+            border-color: var(--color-primary);
+            color: #ffffff;
+        }
+
+        .empty-state {
+            text-align: center;
+            padding: 4rem 2rem;
+            color: var(--color-text-muted);
+        }
+        </style>
+    </head>
+
+    <body>
+        <div x-data="questionReview" x-cloak>
+            <div class="review-layout">
+                <!-- Sidebar -->
+                <aside class="sidebar-nav">
+                    <div>
+                        <div style="font-size: 1.25rem; font-weight: 800; color: var(--color-primary);">
+                            🎯 Trivia
+                        </div>
+                        <div class="text-xs text-muted" style="margin-top: 0.25rem;">
+                            Question Bank Review
+                        </div>
+                    </div>
+
+                    <nav class="nav-group">
+                        <a href="dashboard.html" class="nav-item"> 🏠 Dashboard </a>
+                        <a href="browser.html" class="nav-item"> 📂 Question Bank </a>
+                        <a href="review.html" class="nav-item active"> 🔍 Review </a>
+                    </nav>
+
+                    <div style="margin-top: auto; display: flex; flex-direction: column; gap: 0.75rem;">
+                        <span class="text-xs text-muted" x-text="'v' + appVersion"></span>
+                        <button class="btn btn-secondary" @click="backToDashboard()"> 🚪 Exit Review </button>
+                    </div>
+                </aside>
+
+                <!-- Main -->
+                <main class="main-workspace">
+                    <!-- Auth gate -->
+                    <div x-show="waitingForAuth" style="text-align: center; padding: 4rem;">
+                        <div class="text-muted">Checking your access…</div>
+                    </div>
+
+                    <div x-show="!waitingForAuth" style="display: flex; flex-direction: column; gap: 1.5rem;">
+                        <div>
+                            <h2 style="font-size: 2rem; font-weight: 800; margin: 0;">🔍 Question Review</h2>
+                            <p class="text-muted" style="margin-top: 0.5rem; max-width: 60ch;">
+                                Finds values that were damaged by an old text-normalising bug, so you can
+                                correct them by hand. Nothing is changed until you save an edit.
+                            </p>
+                        </div>
+
+                        <!-- Summary -->
+                        <div class="card" style="display: flex; gap: 2rem; flex-wrap: wrap; align-items: center;">
+                            <div>
+                                <div class="text-xs text-muted" style="font-weight: 700; text-transform: uppercase;">
+                                    Likely damaged
+                                </div>
+                                <div style="font-size: 1.75rem; font-weight: 800;" x-text="damageCount"></div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-muted" style="font-weight: 700; text-transform: uppercase;">
+                                    Needs a look
+                                </div>
+                                <div style="font-size: 1.75rem; font-weight: 800;" x-text="reviewCount"></div>
+                            </div>
+                            <div>
+                                <div class="text-xs text-muted" style="font-weight: 700; text-transform: uppercase;">
+                                    Legacy labels
+                                </div>
+                                <div style="font-size: 1.75rem; font-weight: 800;" x-text="labelCount"></div>
+                            </div>
+                            <div style="margin-left: auto;">
+                                <button
+                                    class="btn btn-secondary"
+                                    @click="runScan()"
+                                    :disabled="scanning"
+                                    x-text="scanning ? 'Scanning…' : '🔄 Rescan'"
+                                ></button>
+                            </div>
+                        </div>
+
+                        <!-- Filters -->
+                        <div class="filter-tabs" x-show="findings.length > 0">
+                            <button
+                                class="filter-tab"
+                                :class="filter === 'all' && 'active'"
+                                @click="filter = 'all'"
+                                x-text="'All (' + findings.length + ')'"
+                            ></button>
+                            <button
+                                class="filter-tab"
+                                :class="filter === 'damage' && 'active'"
+                                @click="filter = 'damage'"
+                                x-text="'Damaged (' + damageCount + ')'"
+                            ></button>
+                            <button
+                                class="filter-tab"
+                                :class="filter === 'review' && 'active'"
+                                @click="filter = 'review'"
+                                x-text="'Review (' + reviewCount + ')'"
+                            ></button>
+                            <button
+                                class="filter-tab"
+                                :class="filter === 'label' && 'active'"
+                                @click="filter = 'label'"
+                                x-text="'Labels (' + labelCount + ')'"
+                            ></button>
+                        </div>
+
+                        <!-- Editor panel -->
+                        <div class="editor-panel" x-show="activeQuestionId">
+                            <div style="display: flex; align-items: center; justify-content: space-between;">
+                                <div>
+                                    <div style="font-weight: 800;" x-text="'Editing ' + activeField"></div>
+                                    <div class="text-xs text-muted" x-text="'Question ' + activeQuestionId"></div>
+                                </div>
+                                <button class="btn btn-secondary btn-sm" @click="closeFinding()">✕ Close</button>
+                            </div>
+
+                            <div class="field-row">
+                                <label>Stored value</label>
+                                <div class="finding-value" x-text="activeOriginalValue"></div>
+                            </div>
+
+                            <div class="field-row">
+                                <label>What the reviewer thinks it should be</label>
+                                <textarea
+                                    rows="3"
+                                    x-model="draftValue"
+                                    style="width: 100%; font-family: ui-monospace, SFMono-Regular, Menlo, monospace; font-size: 0.875rem;"
+                                ></textarea>
+                            </div>
+
+                            <div class="field-row" x-show="activeSuggestions.length > 0">
+                                <label>Possible reconstructions</label>
+                                <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                    <template x-for="candidate in activeSuggestions" :key="candidate">
+                                        <button
+                                            class="btn btn-sm suggestion-chip"
+                                            :class="draftValue === candidate && 'selected'"
+                                            @click="useSuggestion(candidate)"
+                                            x-text="candidate"
+                                        ></button>
+                                    </template>
+                                </div>
+                                <div class="text-xs text-muted" style="margin-top: 0.25rem;">
+                                    The lost character cannot be recovered with certainty. Pick the reading that
+                                    fits, or type the value yourself.
+                                </div>
+                            </div>
+
+                            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+                                <button
+                                    class="btn btn-primary"
+                                    @click="saveActive()"
+                                    :disabled="saving || !hasChanges"
+                                >
+                                    💾 Save
+                                </button>
+                                <button class="btn btn-secondary" @click="resetDraft()">↺ Reset</button>
+                                <button class="btn btn-secondary" @click="dismissActive()">✓ It is fine as it is</button>
+                                <button
+                                    class="btn btn-secondary"
+                                    x-show="activeFinding && activeFinding.reason === 'legacy-label'"
+                                    @click="stripLabel(activeFinding)"
+                                >
+                                    🧹 Remove label
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Findings list -->
+                        <div style="display: flex; flex-direction: column; gap: 0.5rem;">
+                            <template x-for="finding in visibleFindings" :key="finding.id + finding.field">
+                                <div
+                                    class="finding-row"
+                                    :class="activeQuestionId === finding.id && activeField === finding.field && 'active'"
+                                    @click="openFinding(finding)"
+                                >
+                                    <div style="min-width: 0; display: flex; flex-direction: column; gap: 0.25rem;">
+                                        <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+                                            <span
+                                                class="badge"
+                                                :class="finding.reason === 'legacy-label' ? 'badge-info' : (finding.reason === 'needs-review' ? 'badge-warning' : 'badge-danger')"
+                                                x-text="finding.reason === 'legacy-label' ? 'label' : (finding.reason === 'needs-review' ? 'review' : 'damaged')"
+                                            ></span>
+                                            <span class="text-xs text-muted" x-text="finding.field"></span>
+                                        </div>
+                                        <div class="finding-value" x-text="finding.value"></div>
+                                    </div>
+                                    <div class="text-xs text-muted" style="text-align: right; flex-shrink: 0;">
+                                        <div x-text="window.TriviaCorruptionDetector.explain(finding.reason)"></div>
+                                        <div style="margin-top: 0.25rem;" x-show="finding.suggested">
+                                            Suggestion:
+                                            <span class="finding-value" x-text="finding.suggested"></span>
+                                        </div>
+                                        <div
+                                            style="margin-top: 0.25rem;"
+                                            x-show="finding.suggestions && finding.suggestions.length > 1"
+                                        >
+                                            Also possible:
+                                            <span
+                                                class="finding-value"
+                                                x-text="finding.suggestions.slice(1).join(', ')"
+                                            ></span>
+                                        </div>
+                                    </div>
+                                </div>
+                            </template>
+                        </div>
+
+                        <!-- Empty / clean states -->
+                        <div class="empty-state" x-show="scanComplete && findings.length === 0 && !loading">
+                            <div style="font-size: 2.5rem;">✅</div>
+                            <div style="font-size: 1.125rem; font-weight: 800; margin-top: 0.75rem;">
+                                No damaged values found
+                            </div>
+                            <div class="text-muted" style="margin-top: 0.5rem;">
+                                The question bank looks clean.
+                            </div>
+                        </div>
+
+                        <div class="empty-state" x-show="loading">
+                            <div class="text-muted">Loading the question bank…</div>
+                        </div>
+                    </div>
+                </main>
+            </div>
+        </div>
+
+        <script src="review-data.js"></script>
+        <script>
+            document.addEventListener('alpine:init', () => {
+                const fb = TriviaFirebase.init();
+                TriviaDataService.init(fb.db);
+                Alpine.data('questionReview', () =>
+                    window.createReviewData(fb.firebase, fb.db, fb.auth)
+                );
+            });
+        </script>
+    </body>
+</html>

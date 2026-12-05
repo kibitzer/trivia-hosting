@@ -22,6 +22,7 @@
         { src: `${prefix}shared/version.js` },
         { src: `${prefix}shared/ui-components.js` },
         { src: `${prefix}shared/sanitizer.js` },
+        { src: `${prefix}shared/corruption-detector.js` },
         { src: `${prefix}shared/data-service.js` },
         { src: `${prefix}shared/ai-helper.js` },
         { src: 'https://cdn.jsdelivr.net/npm/sweetalert2@11' },
