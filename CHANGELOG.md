@@ -7,7 +7,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
-## [0.15.21] - 2026-12-05
+## [0.15.22] - 2026-12-05
 
 ### Added
 
@@ -19,13 +19,19 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Added `tests/corruption-detector.test.js` and `tests/review.test.js` for the detector and the review component, plus `tests/review.spec.js`, a Playwright spec that seeds a question whose answer lost its decimal point, confirms the healthy control question is not reported, applies a suggestion chip and verifies the corrected value in the database.
 
+### Changed
+
+- **Cache Version**: The service worker cache name is bumped from `trivia-v1.3` to `trivia-v1.4`, so the shell that also precaches the review page (`host/review.html`), its controller (`host/review-data.js`) and the corruption detector (`shared/corruption-detector.js`) replaces the `v0.15.21` shell instead of being served alongside it.
+
+## [0.15.21] - 2026-12-05
+
 ### Fixed
 
 - **Offline Startup**: The service worker precache list omitted every page's own script (`player-alpine.js`, `host/host-alpine.js`, `host/host-data.js`, `host/dashboard-data.js`, `host/editor-data.js`, `host/browser-data.js`) and the `host/browser.html` page itself, so a cached page loaded without its controller and the app could not start while offline.
 
 ### Changed
 
-- **Cache Version**: The cache name is bumped to `trivia-v1.4`, so the corrected shell — now also precaching the review page, its controller and the corruption detector — replaces the incomplete one instead of being served alongside it.
+- **Cache Version**: The cache name is bumped to `trivia-v1.3`, so the corrected shell replaces the incomplete one instead of being served alongside it.
 - **Install**: Precaching is now per-asset rather than a single `addAll()`, so one missing file cannot abort installation of the whole shell, and `skipWaiting()` is called once the shell is stored.
 - **Activate**: A new `activate` handler deletes every cache whose name is not the current one and calls `clients.claim()`.
 - **Fetch Strategy**: The fetch handler serves the app shell cache-first with a background refresh that updates the cached copy on each successful network response, and never serves Firebase data paths (`/questions`, `/quizzes`, `/players`, `/gameState`, `/answers`, `/connected`) from the cache. Non-`GET` requests are passed straight through.
